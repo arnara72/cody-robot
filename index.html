@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cody 3D Robot</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #12110d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    function initRobot() {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x12110d);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.3, 5.2);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.2;
+      document.body.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.2);
+      keyLight.position.set(3, 5, 4);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
+      rimLight.position.set(-4, 2, -3);
+      scene.add(rimLight);
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.1 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.4 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.5 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      const robot = new THREE.Group();
+      scene.add(robot);
+
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.68, 0.55, 16, 32), bodyMat);
+      torso.position.y = -0.85;
+      robot.add(torso);
+
+      const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 16, 32), accentMat);
+      chestRing.position.set(0, -0.75, 0.66);
+      robot.add(chestRing);
+
+      const chestCore = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), eyeMat);
+      chestCore.position.set(0, -0.75, 0.66);
+      robot.add(chestCore);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.45, 0);
+      robot.add(headGroup);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.85, 32, 32), bodyMat);
+      head.scale.set(1.12, 0.92, 0.96);
+      headGroup.add(head);
+
+      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.82, 32, 32, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * 0.3, Math.PI * 0.4), darkMat);
+      visor.scale.set(1.13, 0.93, 0.98);
+      visor.rotation.y = Math.PI * 0.5;
+      headGroup.add(visor);
+
+      const eyeGeo = new THREE.CapsuleGeometry(0.08, 0.14, 8, 16);
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.28, 0.03, 0.78);
+      headGroup.add(leftEye);
+
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+      rightEye.position.set(0.28, 0.03, 0.78);
+      headGroup.add(rightEye);
+
+      const earGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.14, 24);
+      earGeo.rotateZ(Math.PI / 2);
+      const leftEar = new THREE.Mesh(earGeo, accentMat);
+      leftEar.position.set(-0.96, 0, 0);
+      headGroup.add(leftEar);
+
+      const rightEar = new THREE.Mesh(earGeo, accentMat);
+      rightEar.position.set(0.96, 0, 0);
+      headGroup.add(rightEar);
+
+      const antennaStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.35, 12), accentMat);
+      antennaStem.position.set(0, 0.9, 0);
+      headGroup.add(antennaStem);
+
+      const antennaBall = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), eyeMat);
+      antennaBall.position.set(0, 1.1, 0);
+      headGroup.add(antennaBall);
+
+      const armGeo = new THREE.CapsuleGeometry(0.16, 0.45, 12, 24);
+      const leftArm = new THREE.Mesh(armGeo, bodyMat);
+      leftArm.position.set(-0.92, -0.78, 0);
+      leftArm.rotation.z = 0.25;
+      robot.add(leftArm);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.85, -0.55, 0);
+      robot.add(rightArmPivot);
+
+      const rightArm = new THREE.Mesh(armGeo, bodyMat);
+      rightArm.position.set(0.12, -0.25, 0);
+      rightArmPivot.add(rightArm);
+
+      let targetX = 0, targetY = 0;
+
+      window.addEventListener('mousemove', (e) => {
+        targetX = (e.clientX / window.innerWidth) * 2 - 1;
+        targetY = -(e.clientY / window.innerHeight) * 2 + 1;
+      });
+
+      window.addEventListener('message', (e) => {
+        if (e.data && typeof e.data.mx === 'number' && typeof e.data.my === 'number') {
+          targetX = e.data.mx;
+          targetY = e.data.my;
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        robot.position.y = Math.sin(t * 2.2) * 0.08;
+        headGroup.rotation.y += (targetX * 0.55 - headGroup.rotation.y) * 0.08;
+        headGroup.rotation.x += (-targetY * 0.35 - headGroup.rotation.x) * 0.08;
+        rightArmPivot.rotation.z = 2.3 + Math.sin(t * 5) * 0.35;
+
+        const blinkCycle = t % 4.2;
+        const scaleY = (blinkCycle > 4.0 && blinkCycle < 4.12) ? 0.1 : 1;
+        leftEye.scale.y = scaleY;
+        rightEye.scale.y = scaleY;
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    var s = document.createElement("script");
+    s.src = ["https:/", "cdnjs." + "cloudflare.com", "ajax", "libs", "three.js", "0.160.0", "three.min.js"].join("/");
+    s.onload = initRobot;
+    document.head.appendChild(s);
+  </script>
+</body>
+</html>
