@@ -12,25 +12,153 @@
       height: 100%;
       overflow: hidden;
       background: #12110d;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     canvas {
       display: block;
       width: 100%;
       height: 100%;
+      cursor: pointer;
+    }
+    #speech-bubble {
+      position: absolute;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 8px 25px rgba(56, 189, 248, 0.25);
+      padding: 12px 20px;
+      border-radius: 18px;
+      font-size: 15px;
+      font-weight: 500;
+      max-width: 82%;
+      text-align: center;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 10;
+    }
+    #speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 8px 0;
+      border-style: solid;
+      border-color: #38bdf8 transparent transparent transparent;
+    }
+    .bubble-hidden {
+      opacity: 0;
+      transform: translate(-50%, 6px) !important;
+    }
+    #audio-btn {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      transition: background 0.2s, transform 0.15s;
+      z-index: 20;
+    }
+    #audio-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      transform: scale(1.04);
     }
   </style>
 </head>
 <body>
+  <div id="speech-bubble">Ciao! Benvenuto sul sito di Flaminio 👋</div>
+  <button id="audio-btn" type="button">🔇 Attiva voce</button>
+
   <script>
+    const frasi = [
+      { testo: "Ciao! Benvenuto sul sito di Flaminio 👋", voce: "Ciao! Benvenuto sul sito di Flaminio." },
+      { testo: "Esplora la sezione Progetti per scoprire le ultime novità!", voce: "Esplora la sezione Progetti per scoprire le ultime novità!" },
+      { testo: "Hai bisogno di aiuto? Scrivimi pure nei Contatti!", voce: "Hai bisogno di aiuto? Scrivimi pure nei Contatti!" },
+      { testo: "Cliccami se vuoi farmi cambiare frase! 🤖", voce: "Cliccami se vuoi farmi cambiare frase!" }
+    ];
+
+    let indiceFrase = 0;
+    let audioAttivo = false;
+    let staParlando = false;
+
+    const bubble = document.getElementById("speech-bubble");
+    const audioBtn = document.getElementById("audio-btn");
+
+    function pronuncia(testoVoce) {
+      if (!audioAttivo || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(testoVoce);
+      utter.lang = "it-IT";
+      utter.rate = 1.02;
+      utter.pitch = 1.08;
+
+      const voci = window.speechSynthesis.getVoices();
+      const voceIta = voci.find(v => v.lang && v.lang.toLowerCase().startsWith("it"));
+      if (voceIta) utter.voice = voceIta;
+
+      utter.onstart = () => { staParlando = true; };
+      utter.onend = () => { staParlando = false; };
+      utter.onerror = () => { staParlando = false; };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function aggiornaBottoneAudio() {
+      audioBtn.textContent = audioAttivo ? "🔊 Voce attiva" : "🔇 Attiva voce";
+    }
+
+    audioBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      audioAttivo = !audioAttivo;
+      aggiornaBottoneAudio();
+      if (audioAttivo) {
+        pronuncia(frasi[indiceFrase].voce);
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        staParlando = false;
+      }
+    });
+
+    function cambiaFrase(daClick) {
+      if (daClick && !audioAttivo) {
+        audioAttivo = true;
+        aggiornaBottoneAudio();
+      }
+      bubble.classList.add("bubble-hidden");
+      setTimeout(() => {
+        indiceFrase = (indiceFrase + 1) % frasi.length;
+        bubble.textContent = frasi[indiceFrase].testo;
+        bubble.classList.remove("bubble-hidden");
+        pronuncia(frasi[indiceFrase].voce);
+      }, 350);
+    }
+
+    setInterval(() => cambiaFrase(false), 6000);
+    bubble.addEventListener("click", () => cambiaFrase(true));
     function initRobot() {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x12110d);
 
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-      camera.position.set(0, 0.3, 5.2);
+      camera.position.set(0, 0.45, 5.4);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -38,6 +166,8 @@
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.2;
       document.body.appendChild(renderer.domElement);
+
+      renderer.domElement.addEventListener("click", () => cambiaFrase(true));
 
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
       scene.add(ambientLight);
@@ -56,6 +186,7 @@
       const eyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
       const robot = new THREE.Group();
+      robot.position.y = -0.35;
       scene.add(robot);
 
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.68, 0.55, 16, 32), bodyMat);
@@ -67,7 +198,7 @@
       robot.add(chestRing);
 
       const chestCore = new THREE.Mesh(new THREE.CircleGeometry(0.16, 32), eyeMat);
-      chestCore.position.set(0, -0.75, 0.66);
+      chestCore.position.set(0, -0.75, 0.67);
       robot.add(chestCore);
 
       const headGroup = new THREE.Group();
@@ -85,12 +216,17 @@
 
       const eyeGeo = new THREE.CapsuleGeometry(0.08, 0.14, 8, 16);
       const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-      leftEye.position.set(-0.28, 0.03, 0.78);
+      leftEye.position.set(-0.26, 0.06, 0.85);
       headGroup.add(leftEye);
 
       const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-      rightEye.position.set(0.28, 0.03, 0.78);
+      rightEye.position.set(0.26, 0.06, 0.85);
       headGroup.add(rightEye);
+
+      const mouth = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.16, 6, 12), eyeMat);
+      mouth.rotation.z = Math.PI / 2;
+      mouth.position.set(0, -0.16, 0.85);
+      headGroup.add(mouth);
 
       const earGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.14, 24);
       earGeo.rotateZ(Math.PI / 2);
@@ -149,7 +285,7 @@
         requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
 
-        robot.position.y = Math.sin(t * 2.2) * 0.08;
+        robot.position.y = -0.35 + Math.sin(t * 2.2) * 0.08;
         headGroup.rotation.y += (targetX * 0.55 - headGroup.rotation.y) * 0.08;
         headGroup.rotation.x += (-targetY * 0.35 - headGroup.rotation.x) * 0.08;
         rightArmPivot.rotation.z = 2.3 + Math.sin(t * 5) * 0.35;
@@ -158,6 +294,12 @@
         const scaleY = (blinkCycle > 4.0 && blinkCycle < 4.12) ? 0.1 : 1;
         leftEye.scale.y = scaleY;
         rightEye.scale.y = scaleY;
+
+        if (staParlando) {
+          mouth.scale.x = 1 + Math.abs(Math.sin(t * 18)) * 2.2;
+        } else {
+          mouth.scale.x = 1;
+        }
 
         renderer.render(scene, camera);
       }
