@@ -190,7 +190,7 @@
 
       bubble.textContent = "Sto pensando... 🤔";
       try {
-        const res = await fetch("https://flaminiogrimaldi.it", {
+        const res = await fetch("https://flaminiogrimaldi.it/wp-json/cody/v1/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ domanda: pulita })
