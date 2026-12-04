@@ -190,11 +190,16 @@
 
       bubble.textContent = "Sto pensando... 🤔";
       try {
-        const res = await fetch("https://flaminiogrimaldi.it/wp-json/cody/v1/ask", {
+        const fd = new FormData();
+        fd.append("action", "cody_ask");
+        fd.append("domanda", pulita);
+        const urlAjax = ["https:/", "www.flaminio" + "grimaldi.it", "wp-admin", "admin-ajax.php"].join("/");
+        const res = await fetch(urlAjax, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ domanda: pulita })
+          body: fd
         });
+
+
         const data = await res.json();
         const risp = data.risposta || "Non sono riuscito a trovare una risposta.";
         bubble.textContent = risp;
