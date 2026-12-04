@@ -137,11 +137,7 @@
       }
     });
 
-    function cambiaFrase(daClick) {
-      if (daClick && !audioAttivo) {
-        audioAttivo = true;
-        aggiornaBottoneAudio();
-      }
+    function cambiaFrase() {
       bubble.classList.add("bubble-hidden");
       setTimeout(() => {
         indiceFrase = (indiceFrase + 1) % frasi.length;
@@ -151,8 +147,8 @@
       }, 350);
     }
 
-    setInterval(() => cambiaFrase(false), 6000);
-    bubble.addEventListener("click", () => cambiaFrase(true));
+    setInterval(cambiaFrase, 6000);
+    bubble.addEventListener("click", cambiaFrase);
     function initRobot() {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x12110d);
@@ -167,7 +163,7 @@
       renderer.toneMappingExposure = 1.2;
       document.body.appendChild(renderer.domElement);
 
-      renderer.domElement.addEventListener("click", () => cambiaFrase(true));
+      renderer.domElement.addEventListener("click", cambiaFrase);
 
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
       scene.add(ambientLight);
